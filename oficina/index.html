@@ -222,7 +222,7 @@ var APP = {
   clienteExtras: c => {
     const vs = S.veiculos.filter(v => v.clienteId === c.id);
     const os = S.ordens.filter(o => o.clienteId === c.id).sort((a, b) => b.numero - a.numero);
-    return `<div class="sep"></div><h3>🚗 Veículos</h3><div class="list">${vs.map(v => `<div class="it" data-vei="${v.id}"><div class="m"><b>${h(v.placa)} · ${h(v.modelo)}</b><small>${h([v.marca, v.ano, v.cor].filter(Boolean).join(' · '))}</small></div></div>`).join('') || '<p class="mut">Nenhum veículo.</p>'}</div>
+    return `<div class="sep"></div><h3>🚗 Veículos</h3><div class="list">${vs.map(v => `<div class="it" data-vei="${h(v.id)}"><div class="m"><b>${h(v.placa)} · ${h(v.modelo)}</b><small>${h([v.marca, v.ano, v.cor].filter(Boolean).join(' · '))}</small></div></div>`).join('') || '<p class="mut">Nenhum veículo.</p>'}</div>
       <h3>🧾 Ordens (${os.length}) · gasto total ${money(os.filter(o => o.pago).reduce((s, o) => s + totalOS(o), 0))}</h3><div class="list">${os.slice(0, 10).map(o => itemOS(o)).join('') || '<p class="mut">Nenhuma ordem.</p>'}</div>`;
   },
   clienteExtrasMount: (el, c, fechar) => {
@@ -268,7 +268,7 @@ const COMBUSTIVEIS = ['', 'Flex', 'Gasolina', 'Etanol', 'Diesel', 'GNV', 'Híbri
 function placaBadge(p) { return `<span style="display:inline-block;border:2px solid #1d2330;border-radius:6px;padding:1px 8px;font-weight:800;letter-spacing:1px;background:#fff;font-family:monospace">${h(placaFmt(p))}</span>`; }
 function itemOS(o) {
   const c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId);
-  return `<div class="it" data-os="${o.id}"><div class="av" style="font-size:12px">#${o.numero}</div><div class="m"><b>${h(c?.nome || 'Sem cliente')}</b><small>🚘 ${h(v ? placaFmt(v.placa) : '')} · ${h(modeloVeiculo(v))} · ${fmtData(isoDe(o.criado))}${o.pago ? ' · 💵 pago' : ''}</small></div><div style="text-align:right">${chipStatus(o.status, COR_OF)}<div><b>${money(totalOS(o))}</b></div></div></div>`;
+  return `<div class="it" data-os="${h(o.id)}"><div class="av" style="font-size:12px">#${h(o.numero)}</div><div class="m"><b>${h(c?.nome || 'Sem cliente')}</b><small>🚘 ${h(v ? placaFmt(v.placa) : '')} · ${h(modeloVeiculo(v))} · ${fmtData(isoDe(o.criado))}${o.pago ? ' · 💵 pago' : ''}</small></div><div style="text-align:right">${chipStatus(o.status, COR_OF)}<div><b>${money(totalOS(o))}</b></div></div></div>`;
 }
 function ligarItensOS(el) { $$('[data-os]', el).forEach(b => b.onclick = () => detalheOS(b.dataset.os)); }
 
@@ -370,14 +370,14 @@ function imprimirOS(o) {
   <div class="kv"><b>Cliente:</b><span>${h(c?.nome || '')} ${h(fmtTel(c?.telefone))}</span><b>Placa:</b><span><b>${h(v ? placaFmt(v.placa) : '')}</b></span><b>Veículo:</b><span>${h(modeloVeiculo(v))}</span><b>Ano / cor:</b><span>${h([v?.ano, v?.cor, v?.combustivel].filter(Boolean).join(' · '))}</span>${o.km ? `<b>Km:</b><span>${h(o.km)}</span>` : ''}${o.relato ? `<b>Relato:</b><span>${h(o.relato)}</span>` : ''}</div>
   <h2>Peças e serviços</h2>${tabelaItens(o.itens, true)}
   ${num(o.desconto) ? `<div style="text-align:right">Subtotal: ${money(totalItens(o.itens))}<br>Desconto: -${money(o.desconto)}</div>` : ''}<div class="tot">TOTAL: ${money(totalOS(o))}</div>
-  <div class="kv" style="margin-top:10px">${o.previsao ? `<b>Previsão:</b><span>${fmtData(o.previsao)}</span>` : ''}${o.garantia ? `<b>Garantia:</b><span>${h(o.garantia)}</span>` : ''}${o.proxRevisao || o.proxRevisaoKm ? `<b>Próxima revisão:</b><span>${[fmtData(o.proxRevisao), o.proxRevisaoKm ? o.proxRevisaoKm + ' km' : ''].filter(Boolean).join(' ou ')}</span>` : ''}</div>
+  <div class="kv" style="margin-top:10px">${o.previsao ? `<b>Previsão:</b><span>${fmtData(o.previsao)}</span>` : ''}${o.garantia ? `<b>Garantia:</b><span>${h(o.garantia)}</span>` : ''}${o.proxRevisao || o.proxRevisaoKm ? `<b>Próxima revisão:</b><span>${[fmtData(o.proxRevisao), o.proxRevisaoKm ? h(o.proxRevisaoKm) + ' km' : ''].filter(Boolean).join(' ou ')}</span>` : ''}</div>
   <div class="ass"><div>${h(S.config.nome)}</div><div>Cliente: ${h(c?.nome || '')}</div></div>`);
 }
 function detalheOS(id) {
   const o = porId('ordens', id); if (!o) return;
   const c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId);
   modal(`OS nº ${o.numero}`, `<div class="row sp">${chipStatus(o.status, COR_OF)}${o.pago ? `<span class="chip vd">💵 Pago ${fmtData(o.dataPagamento)} · ${h(o.formaPagamento)}</span>` : '<span class="chip am">A receber</span>'}</div>
-    <dl class="kv" style="margin-top:10px"><dt>Cliente</dt><dd><b>${h(c?.nome || '—')}</b> <small class="mut">${h(fmtTel(c?.telefone))}</small></dd><dt>Placa</dt><dd>${v ? placaBadge(v.placa) : '—'}</dd><dt>Veículo</dt><dd>${h(modeloVeiculo(v))}${v?.ano ? ' · ' + h(v.ano) : ''}${v?.cor ? ' · ' + h(v.cor) : ''}</dd>${o.km ? `<dt>Km</dt><dd>${h(o.km)}</dd>` : ''}${o.relato ? `<dt>Relato</dt><dd>${h(o.relato)}</dd>` : ''}${o.previsao ? `<dt>Previsão</dt><dd>${fmtData(o.previsao)}</dd>` : ''}${o.garantia ? `<dt>Garantia</dt><dd>${h(o.garantia)}</dd>` : ''}${o.proxRevisao || o.proxRevisaoKm ? `<dt>Próx. revisão</dt><dd>${[fmtData(o.proxRevisao), o.proxRevisaoKm ? o.proxRevisaoKm + ' km' : ''].filter(Boolean).join(' / ')}</dd>` : ''}${o.obs ? `<dt>Obs.</dt><dd>${h(o.obs)}</dd>` : ''}</dl>
+    <dl class="kv" style="margin-top:10px"><dt>Cliente</dt><dd><b>${h(c?.nome || '—')}</b> <small class="mut">${h(fmtTel(c?.telefone))}</small></dd><dt>Placa</dt><dd>${v ? placaBadge(v.placa) : '—'}</dd><dt>Veículo</dt><dd>${h(modeloVeiculo(v))}${v?.ano ? ' · ' + h(v.ano) : ''}${v?.cor ? ' · ' + h(v.cor) : ''}</dd>${o.km ? `<dt>Km</dt><dd>${h(o.km)}</dd>` : ''}${o.relato ? `<dt>Relato</dt><dd>${h(o.relato)}</dd>` : ''}${o.previsao ? `<dt>Previsão</dt><dd>${fmtData(o.previsao)}</dd>` : ''}${o.garantia ? `<dt>Garantia</dt><dd>${h(o.garantia)}</dd>` : ''}${o.proxRevisao || o.proxRevisaoKm ? `<dt>Próx. revisão</dt><dd>${[fmtData(o.proxRevisao), o.proxRevisaoKm ? h(o.proxRevisaoKm) + ' km' : ''].filter(Boolean).join(' / ')}</dd>` : ''}${o.obs ? `<dt>Obs.</dt><dd>${h(o.obs)}</dd>` : ''}</dl>
     <div class="sep"></div>${tabelaItens(o.itens, true)}${num(o.desconto) ? `<p style="text-align:right">Desconto: -${money(o.desconto)}</p>` : ''}<div class="tot">Total: ${money(totalOS(o))}</div>
     <div class="sep"></div><p class="hint">Mudar situação:</p><div class="row">${ST_OF.filter(s => s !== o.status).map(s => `<button class="btn sm" data-st="${s}">${s}</button>`).join('')}</div>`, {
     largo: true,
@@ -390,7 +390,7 @@ function detalheOS(id) {
       if (o.status === 'Pronto') toast('Dica: avise o cliente pelo WhatsApp que o carro está pronto', 'ok');
     }),
     botoes: [
-      { texto: '🗑️', classe: 'err', acao: () => confirmar(`Excluir a OS nº ${o.numero}?${o.pago ? ' O lançamento no caixa também será removido.' : ''}`, () => { devolverEstoque(o); removerLancamentoRef(o.id); remover('ordens', o.id); render(); }) },
+      { texto: '🗑️', classe: 'err', acao: () => confirmar(`Excluir a OS nº ${h(o.numero)}?${o.pago ? ' O lançamento no caixa também será removido.' : ''}`, () => { devolverEstoque(o); removerLancamentoRef(o.id); remover('ordens', o.id); render(); }) },
       { texto: '🖨️ Imprimir', manter: true, acao: () => imprimirOS(o) },
       { texto: '💬 WhatsApp', classe: 'wa', manter: true, acao: () => {
         modal('Enviar pelo WhatsApp', '<p>O que deseja enviar?</p>', { botoes: [
@@ -438,7 +438,7 @@ function devolverEstoque(o) {
 }
 function itemCatalogo(c) {
   const est = controlaEstoque(c) ? `<span class="chip ${num(c.estoque) <= num(c.estoqueMin || 0) ? 'vm' : 'cz'}">estoque ${dec(c.estoque).replace(',00', '')} ${h(c.unidade || 'un')}</span>` : '';
-  return `<div class="it" data-cat="${c.id}" style="${c.ativo === false ? 'opacity:.5' : ''}"><div class="av" style="background:${c.tipo === 'Peça' ? '#495057' : 'var(--p)'}">${c.tipo === 'Peça' ? '⚙️' : '🔧'}</div><div class="m"><b>${h(c.descricao)}</b><small>${h(c.tipo)}${c.codigo ? ' · cód. ' + h(c.codigo) : ''}${c.marca ? ' · ' + h(c.marca) : ''}</small></div><div style="text-align:right">${num(c.valor) ? `<b>${money(c.valor)}</b>` : '<span class="chip am">sem preço</span>'}<div>${est}</div></div></div>`;
+  return `<div class="it" data-cat="${h(c.id)}" style="${c.ativo === false ? 'opacity:.5' : ''}"><div class="av" style="background:${c.tipo === 'Peça' ? '#495057' : 'var(--p)'}">${c.tipo === 'Peça' ? '⚙️' : '🔧'}</div><div class="m"><b>${h(c.descricao)}</b><small>${h(c.tipo)}${c.codigo ? ' · cód. ' + h(c.codigo) : ''}${c.marca ? ' · ' + h(c.marca) : ''}</small></div><div style="text-align:right">${num(c.valor) ? `<b>${money(c.valor)}</b>` : '<span class="chip am">sem preço</span>'}<div>${est}</div></div></div>`;
 }
 function formCatalogo(c, onSalvo) {
   c = c ? Object.assign({}, c) : { tipo: 'Serviço', unidade: 'un', ativo: true };
@@ -543,7 +543,7 @@ APP.registrar = () => {
       const pintar = () => {
         const q = norm($('#q').value);
         const l = S.veiculos.filter(v => { const c = porId('clientes', v.clienteId); return !q || norm(v.placa).includes(q.replace(/[\s-]/g, '')) || norm(v.modelo).includes(q) || norm(c?.nome).includes(q); }).sort((a, b) => a.placa.localeCompare(b.placa));
-        $('#l').innerHTML = l.map(v => { const c = porId('clientes', v.clienteId); const n = S.ordens.filter(o => o.veiculoId === v.id).length; return `<div class="it" data-id="${v.id}"><div class="av">🚗</div><div class="m"><b>${h(v.placa)} · ${h(v.modelo)}</b><small>${h(c?.nome || '')} · ${n} serviço(s)</small></div></div>`; }).join('') || '<div class="empty">Nenhum veículo cadastrado.</div>';
+        $('#l').innerHTML = l.map(v => { const c = porId('clientes', v.clienteId); const n = S.ordens.filter(o => o.veiculoId === v.id).length; return `<div class="it" data-id="${h(v.id)}"><div class="av">🚗</div><div class="m"><b>${h(v.placa)} · ${h(v.modelo)}</b><small>${h(c?.nome || '')} · ${n} serviço(s)</small></div></div>`; }).join('') || '<div class="empty">Nenhum veículo cadastrado.</div>';
         $$('[data-id]', el).forEach(it => it.onclick = () => detalheVeiculo(it.dataset.id));
       };
       $('#q').oninput = pintar; pintar();
@@ -555,7 +555,7 @@ APP.registrar = () => {
       const l = revisoesPendentes(); const h0 = hojeISO();
       el.innerHTML = `<div class="banner az"><span style="font-size:22px">🔔</span><div class="grow">Veículos com revisão vencida ou vencendo nos próximos 30 dias. Um lembrete pelo WhatsApp traz o cliente de volta.</div></div>
       <div class="list">${l.map(o => { const c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId); const venc = o.proxRevisao < h0;
-        return `<div class="it" style="cursor:default"><div class="av">🔧</div><div class="m"><b>${h(c?.nome || '')} · ${h(nomeVeiculo(v))}</b><small>Revisão: <b class="${venc ? 'neg' : ''}">${fmtData(o.proxRevisao)}${venc ? ' (vencida)' : ''}</b>${o.lembreteEnviado ? ' · lembrete enviado ' + fmtData(isoDe(o.lembreteEnviado)) : ''}</small></div><button class="btn wa sm" data-wa="${o.id}">💬 Lembrar</button></div>`; }).join('') || '<div class="empty">Nenhuma revisão próxima. 👍<br><small>Preencha "Próxima revisão" nas ordens de serviço.</small></div>'}</div>`;
+        return `<div class="it" style="cursor:default"><div class="av">🔧</div><div class="m"><b>${h(c?.nome || '')} · ${h(nomeVeiculo(v))}</b><small>Revisão: <b class="${venc ? 'neg' : ''}">${fmtData(o.proxRevisao)}${venc ? ' (vencida)' : ''}</b>${o.lembreteEnviado ? ' · lembrete enviado ' + fmtData(isoDe(o.lembreteEnviado)) : ''}</small></div><button class="btn wa sm" data-wa="${h(o.id)}">💬 Lembrar</button></div>`; }).join('') || '<div class="empty">Nenhuma revisão próxima. 👍<br><small>Preencha "Próxima revisão" nas ordens de serviço.</small></div>'}</div>`;
       $$('[data-wa]', el).forEach(b => b.onclick = () => {
         const o = porId('ordens', b.dataset.wa), c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId);
         if (abrirWa(c?.telefone, preencherMsg(S.config.msgRevisao, c, { veiculo: v?.modelo || 'veículo', placa: v?.placa || '' }))) { o.lembreteEnviado = agora(); upsert('ordens', o); setTimeout(render, 400); }
@@ -577,7 +577,8 @@ const somaDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(
 const money = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const num = v => { if (typeof v === 'number') return v; v = String(v || '').replace(/\s|R\$/g, ''); if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.'); return parseFloat(v) || 0; };
 const dec = v => (Number(v) || 0).toFixed(2).replace('.', ',');
-const fmtData = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
+const fmtData = iso => iso ? String(iso).slice(0, 10).replace(/[<>"'&]/g, '').split('-').reverse().join('/') : '';
+const corOk = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '';
 const fmtDataHora = ts => ts ? new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 const soDigitos = s => String(s || '').replace(/\D/g, '');
 const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'negocio';
@@ -735,7 +736,7 @@ function baixar(blob, nome) {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 function baixarCSV(nome, linhas) {
-  const csv = '﻿' + linhas.map(l => l.map(c => { c = c == null ? '' : String(c); return /[;"\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';')).join('\r\n');
+  const csv = '﻿' + linhas.map(l => l.map(c => { c = c == null ? '' : String(c); if (/^[=+\-@\t\r]/.test(c) && !/^[+-]?[\d.,\s()-]+$/.test(c)) c = "'" + c; /* o Excel não executa como fórmula */ return /[;"\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';')).join('\r\n');
   baixar(new Blob([csv], { type: 'text/csv;charset=utf-8' }), nome);
   toast('Planilha baixada (abre no Excel)', 'ok');
 }
@@ -758,7 +759,7 @@ table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ccc;pad
 .cupom{max-width:300px}`;
 function cabecalhoDoc(titulo, sub = '') {
   const c = S.config;
-  return `<div class="cab">${c.logo ? `<img src="${c.logo}">` : ''}<div><h1>${h(c.nome)}</h1><div class="peq">${[c.endereco, fmtTel(c.telefone), c.documento].filter(Boolean).map(h).join(' · ')}</div></div><div style="margin-left:auto;text-align:right"><b>${h(titulo)}</b><div class="peq">${h(sub)}</div></div></div>`;
+  return `<div class="cab">${c.logo ? `<img src="${h(c.logo)}">` : ''}<div><h1>${h(c.nome)}</h1><div class="peq">${[c.endereco, fmtTel(c.telefone), c.documento].filter(Boolean).map(h).join(' · ')}</div></div><div style="margin-left:auto;text-align:right"><b>${h(titulo)}</b><div class="peq">${h(sub)}</div></div></div>`;
 }
 function imprimir(html, cupom = false) {
   const w = window.open('', '_blank');
@@ -820,7 +821,7 @@ function montarNav() {
   $('[data-menu]', nav).onclick = abrirMenu;
   const dr = $('.drawer');
   dr.innerHTML = `<div class="dh"><b>${h(S.config.nome)}</b><div class="hint">${h(APP.titulo)}</div></div>` +
-    VIEWS.filter(v => !v.oculto).map(v => `<button data-v="${v.id}" class="${atual === v.id ? 'on' : ''}">${v.icone} ${h(v.label)}${v.protegido && S.config.pin ? '<span class="lk">🔒</span>' : ''}</button>`).join('');
+    VIEWS.filter(v => !v.oculto).map(v => `<button data-v="${h(v.id)}" class="${atual === v.id ? 'on' : ''}">${v.icone} ${h(v.label)}${v.protegido && S.config.pin ? '<span class="lk">🔒</span>' : ''}</button>`).join('');
   if (APP.login) dr.insertAdjacentHTML('beforeend', '<button id="drSair">🚪 Sair</button>');
   $$('[data-v]', dr).forEach(b => b.onclick = () => ir(b.dataset.v));
   if ($('#drSair', dr)) $('#drSair', dr).onclick = () => sair();
@@ -835,7 +836,7 @@ function aplicarTema() {
 function montarCabecalho() {
   aplicarTema();
   const c = S.config;
-  $('header.top').innerHTML = `<button class="ibtn" id="btnMenu">☰</button>${c.logo ? `<img class="logo" src="${c.logo}">` : ''}<div class="tt"><b id="titulo"></b><small>${h(c.nome)}</small></div>${c.pin && desbloqueado() ? '<button class="ibtn" id="btnLock" title="Bloquear">🔓</button>' : ''}`;
+  $('header.top').innerHTML = `<button class="ibtn" id="btnMenu">☰</button>${c.logo ? `<img class="logo" src="${h(c.logo)}">` : ''}<div class="tt"><b id="titulo"></b><small>${h(c.nome)}</small></div>${c.pin && desbloqueado() ? '<button class="ibtn" id="btnLock" title="Bloquear">🔓</button>' : ''}`;
   $('#btnMenu').onclick = abrirMenu;
   const bl = $('#btnLock'); if (bl) bl.onclick = bloquear;
   const v = VIEWS.find(x => x.id === atual); if (v) $('#titulo').textContent = v.label;
@@ -891,7 +892,7 @@ function escolherCliente(cb, titulo = 'Escolher cliente') {
       const pintar = () => {
         const q = norm($('#bc', el).value), qd = soDigitos($('#bc', el).value);
         const l = S.clientes.filter(c => !q || norm(c.nome).includes(q) || (qd && soDigitos(c.telefone).includes(qd))).sort((a, b) => a.nome.localeCompare(b.nome)).slice(0, 60);
-        $('#lc', el).innerHTML = l.length ? l.map(c => `<div class="it" data-id="${c.id}"><div class="av">${h(iniciais(c.nome))}</div><div class="m"><b>${h(c.nome)}</b><small>${h(fmtTel(c.telefone))}</small></div></div>`).join('') : '<div class="empty">Nenhum cliente encontrado</div>';
+        $('#lc', el).innerHTML = l.length ? l.map(c => `<div class="it" data-id="${h(c.id)}"><div class="av">${h(iniciais(c.nome))}</div><div class="m"><b>${h(c.nome)}</b><small>${h(fmtTel(c.telefone))}</small></div></div>`).join('') : '<div class="empty">Nenhum cliente encontrado</div>';
         $$('[data-id]', el).forEach(it => it.onclick = () => { fechar(); cb(porId('clientes', it.dataset.id)); });
       };
       $('#bc', el).oninput = pintar; pintar();
@@ -906,7 +907,7 @@ view({
       const q = norm($('#q').value), qd = soDigitos($('#q').value);
       const l = S.clientes.filter(c => !q || norm(c.nome).includes(q) || (qd && soDigitos(c.telefone).includes(qd))).sort((a, b) => a.nome.localeCompare(b.nome));
       $('#cnt').textContent = `${l.length} cliente(s)`;
-      $('#l').innerHTML = l.length ? l.map(c => `<div class="it" data-id="${c.id}"><div class="av">${h(iniciais(c.nome))}</div><div class="m"><b>${h(c.nome)}</b><small>${h(fmtTel(c.telefone))}${c.nascimento ? ' · 🎂 ' + fmtData(c.nascimento).slice(0, 5) : ''}${APP.clienteResumo ? ' ' + APP.clienteResumo(c) : ''}</small></div></div>`).join('') : '<div class="empty">Nenhum cliente ainda.<br>Toque em <b>+ Cliente</b> para cadastrar.</div>';
+      $('#l').innerHTML = l.length ? l.map(c => `<div class="it" data-id="${h(c.id)}"><div class="av">${h(iniciais(c.nome))}</div><div class="m"><b>${h(c.nome)}</b><small>${h(fmtTel(c.telefone))}${c.nascimento ? ' · 🎂 ' + fmtData(c.nascimento).slice(0, 5) : ''}${APP.clienteResumo ? ' ' + APP.clienteResumo(c) : ''}</small></div></div>`).join('') : '<div class="empty">Nenhum cliente ainda.<br>Toque em <b>+ Cliente</b> para cadastrar.</div>';
       $$('[data-id]', el).forEach(it => it.onclick = () => detalheCliente(it.dataset.id));
     };
     $('#q').oninput = pintar; pintar();
@@ -933,7 +934,7 @@ function enviarParabens(c) {
 function linhaAniv(a, mostrarData = true) {
   const enviado = a.c.parabensAno === new Date().getFullYear() && a.dias === 0;
   const idade = idadeEm(a.c.nascimento);
-  return `<div class="it" style="cursor:default"><div class="av">🎂</div><div class="m"><b>${h(a.c.nome)}</b><small>${mostrarData ? fmtData(a.c.nascimento).slice(0, 5) + ' · ' : ''}${a.dias === 0 ? '<b class="pos">hoje</b>' : a.dias === 1 ? 'amanhã' : `em ${a.dias} dias`}${idade !== null ? ` · fará ${a.dias === 0 ? idade : idade + 1} anos` : ''}</small></div>${enviado ? '<span class="chip vd">✓ enviado</span>' : ''}<button class="btn wa sm" data-wa="${a.c.id}">💬 Parabéns</button></div>`;
+  return `<div class="it" style="cursor:default"><div class="av">🎂</div><div class="m"><b>${h(a.c.nome)}</b><small>${mostrarData ? fmtData(a.c.nascimento).slice(0, 5) + ' · ' : ''}${a.dias === 0 ? '<b class="pos">hoje</b>' : a.dias === 1 ? 'amanhã' : `em ${a.dias} dias`}${idade !== null ? ` · fará ${a.dias === 0 ? idade : idade + 1} anos` : ''}</small></div>${enviado ? '<span class="chip vd">✓ enviado</span>' : ''}<button class="btn wa sm" data-wa="${h(a.c.id)}">💬 Parabéns</button></div>`;
 }
 function ligarParabens(el) { $$('[data-wa]', el).forEach(b => b.onclick = () => { enviarParabens(porId('clientes', b.dataset.wa)); setTimeout(render, 400); }); }
 view({
@@ -943,7 +944,7 @@ view({
     const doMes = S.clientes.filter(c => c.nascimento && +c.nascimento.slice(5, 7) === mesSel + 1).sort((a, b) => a.nascimento.slice(8, 10) - b.nascimento.slice(8, 10));
     el.innerHTML = `<div class="card"><h3>🎉 Hoje (${hoje.length})</h3><div class="list">${hoje.map(a => linhaAniv(a, false)).join('') || '<div class="mut">Nenhum aniversariante hoje.</div>'}</div></div>
     <div class="card"><h3>📅 Próximos 7 dias (${semana.length})</h3><div class="list">${semana.map(a => linhaAniv(a)).join('') || '<div class="mut">Ninguém nos próximos 7 dias.</div>'}</div></div>
-    <div class="card"><div class="row sp"><h3 style="margin:0">Aniversariantes do mês</h3><select class="i" id="ms" style="width:auto">${MESES.map((m, i) => `<option value="${i}"${i === mesSel ? ' selected' : ''}>${m}</option>`).join('')}</select></div><div class="list" style="margin-top:10px">${doMes.map(c => `<div class="it" data-id="${c.id}"><div class="av">${c.nascimento.slice(8, 10)}</div><div class="m"><b>${h(c.nome)}</b><small>${h(fmtTel(c.telefone))}</small></div></div>`).join('') || '<div class="mut">Nenhum aniversariante neste mês.</div>'}</div></div>
+    <div class="card"><div class="row sp"><h3 style="margin:0">Aniversariantes do mês</h3><select class="i" id="ms" style="width:auto">${MESES.map((m, i) => `<option value="${i}"${i === mesSel ? ' selected' : ''}>${m}</option>`).join('')}</select></div><div class="list" style="margin-top:10px">${doMes.map(c => `<div class="it" data-id="${h(c.id)}"><div class="av">${c.nascimento.slice(8, 10)}</div><div class="m"><b>${h(c.nome)}</b><small>${h(fmtTel(c.telefone))}</small></div></div>`).join('') || '<div class="mut">Nenhum aniversariante neste mês.</div>'}</div></div>
     <div class="card"><h3>✍️ Mensagem de parabéns</h3><p class="hint">Use {primeiroNome}, {nome} e {negocio}. Ela é preenchida sozinha para cada cliente.</p><textarea class="i" id="msgA">${h(S.config.msgAniversario)}</textarea><div class="row" style="margin-top:8px"><button class="btn p sm" id="svA">Salvar mensagem</button></div></div>`;
     ligarParabens(el);
     $('#ms').onchange = e => ir('aniversarios', { mes: +e.target.value });
@@ -1044,7 +1045,7 @@ view({
     <div class="grid g3" style="margin-bottom:12px"><div class="stat"><small>Entradas</small><b class="pos">${money(t.e)}</b></div><div class="stat"><small>Saídas</small><b class="neg">${money(t.s)}</b></div><div class="stat"><small>Saldo</small><b class="${t.saldo >= 0 ? 'pos' : 'neg'}">${money(t.saldo)}</b></div></div>
     ${Object.keys(porForma).length ? `<div class="card"><div class="row">${Object.entries(porForma).map(([f, v]) => `<span class="chip">${h(f)}: ${money(v)}</span>`).join('')}</div></div>` : ''}
     <div class="row" style="margin-bottom:10px"><button class="btn ok" id="ne">➕ Entrada</button><button class="btn err" id="ns">➖ Saída</button><button class="btn sm" id="gc" style="margin-left:auto">🏷️ Títulos</button><button class="btn sm" id="pc">🖨️ Imprimir</button><button class="btn sm" id="ex">⬇️ Excel</button></div>
-    <div class="list">${lista.map(l => `<div class="it" data-id="${l.id}"><div class="av" style="background:${l.tipo === 'entrada' ? 'var(--ok)' : 'var(--err)'}">${l.tipo === 'entrada' ? '+' : '−'}</div><div class="m"><b>${h(l.descricao || l.categoria)}</b><small>${fmtData(l.data)} · ${h(l.categoria || '')} · ${h(l.forma || '')}</small></div><b class="${l.tipo === 'entrada' ? 'pos' : 'neg'}">${money(l.valor)}</b></div>`).join('') || '<div class="empty">Nenhum lançamento no período.</div>'}</div>`;
+    <div class="list">${lista.map(l => `<div class="it" data-id="${h(l.id)}"><div class="av" style="background:${l.tipo === 'entrada' ? 'var(--ok)' : 'var(--err)'}">${l.tipo === 'entrada' ? '+' : '−'}</div><div class="m"><b>${h(l.descricao || l.categoria)}</b><small>${fmtData(l.data)} · ${h(l.categoria || '')} · ${h(l.forma || '')}</small></div><b class="${l.tipo === 'entrada' ? 'pos' : 'neg'}">${money(l.valor)}</b></div>`).join('') || '<div class="empty">Nenhum lançamento no período.</div>'}</div>`;
     $$('[data-p]', el).forEach(b => b.onclick = () => ir('caixa', { per: b.dataset.p }));
     if ($('#pa')) $('#pa').onclick = () => ir('caixa', { per: 'per', ini: $('#pi').value, fim: $('#pf').value });
     $('#gc').onclick = () => gerenciarCategorias();
@@ -1140,7 +1141,7 @@ function htmlRelatorio(ini, fim, titulo, detalhado) {
   if (APP.relatorio) { const div = document.createElement('div'); try { APP.relatorio(div, ini, fim, fim.slice(0, 7)); $$('button,input,select', div).forEach(x => x.remove()); nicho = div.innerHTML; } catch (e) { nicho = ''; } }
   const c = S.config;
   return `<div class="pg">
-    <div class="top">${c.logo ? `<img src="${c.logo}">` : ''}<div class="n"><b>${h(c.nome)}</b><small>${[c.documento, c.endereco, fmtTel(c.telefone)].filter(Boolean).map(h).join(' · ')}</small></div><div class="t"><b>${h(titulo)}</b><small>${fmtData(ini)} a ${fmtData(fim)}</small></div></div>
+    <div class="top">${c.logo ? `<img src="${h(c.logo)}">` : ''}<div class="n"><b>${h(c.nome)}</b><small>${[c.documento, c.endereco, fmtTel(c.telefone)].filter(Boolean).map(h).join(' · ')}</small></div><div class="t"><b>${h(titulo)}</b><small>${fmtData(ini)} a ${fmtData(fim)}</small></div></div>
     <div class="kpis evit"><div class="kpi"><small>Entradas</small><b class="pos">${money(t.e)}</b></div><div class="kpi"><small>Saídas</small><b class="neg">${money(t.s)}</b></div><div class="kpi dest"><small>Resultado do período</small><b>${money(t.saldo)}</b></div><div class="kpi"><small>Clientes novos</small><b>${novos}</b></div></div>
     <div class="evit"><h2>Evolução dos últimos 6 meses</h2><div class="meses">${meses.map(m => `<div class="mes"><div class="par"><i style="height:${(m.e / maxM * 100).toFixed(1)}%;background:#2b8a3e"></i><i style="height:${(m.s / maxM * 100).toFixed(1)}%;background:#c92a2a"></i></div><small>${MESES[+m.k.slice(5) - 1].slice(0, 3)}/${m.k.slice(2, 4)}</small></div>`).join('')}</div>
       <div class="leg"><i style="background:#2b8a3e"></i>Entradas <i style="background:#c92a2a"></i>Saídas</div>
@@ -1155,7 +1156,7 @@ function htmlRelatorio(ini, fim, titulo, detalhado) {
 function abrirImpressao(titulo, corpo) {
   const w = window.open('', '_blank');
   if (!w) { toast('Permita janelas pop-up para imprimir', 'erro'); return; }
-  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${h(titulo)} — ${h(S.config.nome)}</title><style>:root{--c:${S.config.cor || APP.corPadrao}}${CSS_REL}</style></head><body>${corpo}<script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>`);
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${h(titulo)} — ${h(S.config.nome)}</title><style>:root{--c:${corOk(S.config.cor) || APP.corPadrao}}${CSS_REL}</style></head><body>${corpo}<script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>`);
   w.document.close();
 }
 function imprimirRelatorio(ini, fim, titulo) {
@@ -1176,6 +1177,16 @@ function baixarBackup() {
   marcarBackup(); toast('Backup salvo no aparelho ✔', 'ok'); setTimeout(render, 300);
 }
 function contagem(est) { return colecoes().map(c => [APP.nomesColecoes?.[c] || ({ clientes: 'Clientes', caixa: 'Lançamentos de caixa' }[c]) || c, (est[c] || []).length]); }
+/* Entrada de backup ou da nuvem: códigos, fotos, logos e datas não podem ter marca de HTML, e link não pode ser "javascript:".
+   Textos livres (nomes, observações, modelos) ficam iguais; na tela eles já saem protegidos. */
+function limparImport(x, k = '') {
+  if (Array.isArray(x)) return x.map(i => limparImport(i, k));
+  const cod = /^(id|\w*Ids?|foto\w*|assin\w*|logo(OrcImg)?|data|\w*Data)$/.test(k);
+  if (x && typeof x === 'object') { if (/^id$|\wId$/.test(k)) return ''; const r = {}; Object.keys(x).forEach(c => { if (c !== '__proto__') r[c] = limparImport(x[c], c); }); return r; }
+  if (typeof x !== 'string') return x;
+  if (/^(link|url|licUrl)$/i.test(k) && /^(javascript|vbscript|data):/i.test(x.replace(/[\x00-\x20]/g, ''))) return '';
+  return cod ? x.replace(/[<>"'`]/g, '') : x;
+}
 function importarArquivo(file) {
   const r = new FileReader();
   r.onload = () => {
@@ -1183,9 +1194,10 @@ function importarArquivo(file) {
     try { pac = JSON.parse(r.result); } catch (e) { toast('Arquivo inválido: não é um backup.', 'erro'); return; }
     if (!pac || pac.formato !== 'wc-backup' || !pac.estado) { toast('Este arquivo não é um backup deste sistema.', 'erro'); return; }
     if (pac.app !== APP.id) { modal('Backup de outro sistema', `<p>Este arquivo é do sistema <b>${h(pac.appNome || pac.app)}</b>, e este é o sistema <b>${h(APP.titulo)}</b>. Abra o backup no sistema certo.</p>`, { botoes: [{ texto: 'Entendi', classe: 'p' }] }); return; }
-    const est = pac.estado;
+    const est = limparImport(pac.estado); est.config = Object.assign({}, est.config); if (est.config.cor) est.config.cor = corOk(est.config.cor);
+    colecoes().forEach(c => { if (est[c] !== undefined) est[c] = Array.isArray(est[c]) ? est[c].filter(o => o && typeof o === 'object') : []; });
     modal('Importar backup', `<dl class="kv"><dt>Negócio</dt><dd><b>${h(pac.negocio)}</b></dd><dt>Gerado em</dt><dd>${fmtDataHora(new Date(pac.exportadoEm).getTime())}</dd></dl>
-      <div class="sep"></div><table class="t"><tr><th>Dados</th><th class="n">No arquivo</th><th class="n">Neste aparelho</th></tr>${contagem(est).map(([n, v], i) => `<tr><td>${h(n)}</td><td class="n">${v}</td><td class="n">${contagem(S)[i][1]}</td></tr>`).join('')}</table>
+      <div class="sep"></div><table class="t"><tr><th>Dados</th><th class="n">No arquivo</th><th class="n">Neste aparelho</th></tr>${contagem(est).map(([n, v], i) => `<tr><td>${h(n)}</td><td class="n">${h(v)}</td><td class="n">${h(contagem(S)[i][1])}</td></tr>`).join('')}</table>
       <div class="sep"></div><p><b>Substituir</b>: apaga o que está neste aparelho e deixa igual ao backup.<br><b>Juntar</b>: mantém os dados daqui e acrescenta os do backup (o registro mais recente vence).</p>`, {
       botoes: [{ texto: 'Cancelar' },
         { texto: '🔀 Juntar', classe: 'p', acao: () => { mesclar(est); finalizarImport('Dados juntados com sucesso ✔'); } },
@@ -1241,7 +1253,7 @@ view({
       ${campo('Endereço', 'endereco', c.endereco)}${campo('Rodapé dos recibos', 'rodape', c.rodape)}
       ${(APP.camposConfig || []).map(f => campo(f.label, f.name, c[f.name] ?? '', f.type || 'text', f.extra || '')).join('')}
       </form><button class="btn p" id="svc">Salvar dados</button></div>
-    <div class="card"><h3>🎨 Aparência</h3><div class="row"><div>${c.logo ? `<img src="${c.logo}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--bd)">` : '<div class="av" style="width:64px;height:64px;border-radius:12px">Logo</div>'}</div>
+    <div class="card"><h3>🎨 Aparência</h3><div class="row"><div>${c.logo ? `<img src="${h(c.logo)}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--bd)">` : '<div class="av" style="width:64px;height:64px;border-radius:12px">Logo</div>'}</div>
       <div class="grow"><button class="btn sm" id="lg">📷 Escolher logo</button> ${c.logo ? '<button class="btn sm err" id="lgx">Remover</button>' : ''}<input type="file" id="lgf" accept="image/*" hidden>
       <div class="row" style="margin-top:10px"><span>Cor principal:</span><input type="color" id="cor" value="${h(c.cor)}" style="width:54px;height:36px;border:0;background:none"></div></div></div></div>
     <div class="card"><h3>🔒 PIN de acesso</h3><p class="hint">Com PIN, funcionários usam o sistema normalmente, mas Caixa, Relatórios e Configurações ${APP.textoPin || ''}pedem a senha.</p>
@@ -1277,7 +1289,7 @@ view({
     ${hoje.length ? `<div class="card"><h3>🎂 Aniversariantes de hoje</h3><div class="list">${hoje.map(a => linhaAniv(a, false)).join('')}</div></div>` : ''}
     <div class="card"><div class="row sp"><h3 style="margin:0">💰 Caixa de hoje</h3>${desbloqueado() ? '<button class="btn sm" id="goCx">Abrir caixa</button>' : '<button class="btn sm" id="goCx">🔒 Ver</button>'}</div>
     ${desbloqueado() ? `<div class="grid g3" style="margin-top:10px"><div class="stat"><small>Entradas</small><b class="pos">${money(t.e)}</b></div><div class="stat"><small>Saídas</small><b class="neg">${money(t.s)}</b></div><div class="stat"><small>Saldo</small><b>${money(t.saldo)}</b></div></div>` : '<p class="hint">Protegido por PIN.</p>'}</div>`;
-    if ($('#bkNow')) $('#bkNow').onclick = baixarBackup;
+    if ($('#bkNow')) $('#bkNow').onclick = () => desbloqueado() ? baixarBackup() : pedirPin(baixarBackup);
     if ($('#goCfg')) $('#goCfg').onclick = () => ir('config');
     $('#goCx').onclick = () => ir('caixa');
     ligarParabens(el);
@@ -1320,7 +1332,18 @@ function telaBloqueio(titulo, msg) {
     <button class="btn blk" id="lbTenta">🔄 Tentar novamente</button><button class="btn blk" id="lbBk">💾 Baixar backup dos meus dados</button></div>
     <p class="hint" style="margin-top:12px">Seus dados continuam guardados neste aparelho.</p></div></div>`);
   $('#lbTenta').onclick = () => verificarLicenca(true);
-  $('#lbBk').onclick = baixarBackup;
+  $('#lbBk').onclick = () => {
+    const lg = APP.login && S.config.login && S.config.login.h ? S.config.login : null;
+    if (!lg && !S.config.pin) return baixarBackup();
+    const m = modal('💾 Baixar backup', `<p>Digite ${lg ? 'a senha do sistema' : 'o PIN do responsável'} para baixar.</p><input class="i" id="lbS" type="password" autocomplete="off"><p class="neg" id="lbE"></p>`, {
+      botoes: [{ texto: 'Cancelar' }, { texto: 'Baixar', classe: 'p', manter: true, acao: async f => {
+        const s = $('#lbS').value;
+        if (lg ? await hashSenha(lg.u, s) === lg.h : hashPin(s) === S.config.pin) { f(); baixarBackup(); }
+        else { $('#lbE').textContent = lg ? 'Senha incorreta' : 'PIN incorreto'; $('#lbS').value = ''; }
+      } }]
+    });
+    m.el.style.zIndex = 310; // a tela de bloqueio fica em 300
+  };
 }
 function faixaLicenca(txt, cor = '#fff4e0') {
   $('#licFaixa')?.remove();
@@ -1378,7 +1401,7 @@ function telaLogin(aviso) {
   garantirLogin(); const c = S.config, primeiro = !c.login || !c.login.h;
   document.body.insertAdjacentHTML('beforeend', `<div id="telaLogin" data-aviso="${h(aviso || '')}" style="position:fixed;inset:0;z-index:45;background:linear-gradient(160deg,var(--p),#1d2330);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto">
     <form class="card" id="fLogin" style="width:100%;max-width:380px;padding:26px 22px;text-align:center" autocomplete="on">
-      ${c.logo ? `<img src="${c.logo}" style="width:84px;height:84px;object-fit:contain;border-radius:18px;border:1px solid var(--bd);background:#fff">` : '<div style="font-size:52px">🔧</div>'}
+      ${c.logo ? `<img src="${h(c.logo)}" style="width:84px;height:84px;object-fit:contain;border-radius:18px;border:1px solid var(--bd);background:#fff">` : '<div style="font-size:52px">🔧</div>'}
       <h2 style="margin:10px 0 2px">${h(c.nome)}</h2><div class="hint" style="margin-bottom:16px">${h(APP.titulo)}</div>
       ${aviso ? `<div class="banner am" style="text-align:left;margin-bottom:12px"><div class="grow">${h(aviso)}</div></div>` : ''}
       ${primeiro ? '<p class="hint" style="text-align:left">Primeiro acesso: crie o usuário e a senha do administrador.</p>' : ''}
@@ -1397,7 +1420,7 @@ function telaLogin(aviso) {
     e.preventDefault(); const d = lerForm(f); const u = d.u.trim();
     if (primeiro) {
       if (u.length < 3) { toast('Usuário com pelo menos 3 letras', 'erro'); return; }
-      if (d.s.length < 6) { toast('Senha com pelo menos 6 caracteres', 'erro'); return; }
+      if (d.s.length < 8) { toast('Senha com pelo menos 8 caracteres', 'erro'); return; }
       if (d.s !== d.s2) { toast('As senhas não conferem', 'erro'); return; }
       S.config.login = { u, h: await hashSenha(u, d.s) }; salvar();
     } else if (u.toLowerCase() !== String(c.login.u).toLowerCase() || await hashSenha(u, d.s) !== c.login.h) {
@@ -1450,11 +1473,11 @@ function blocoLogin() {
 function ligarLogin(el) {
   if (!APP.login) return;
   $('#sairJa', el).onclick = () => sair();
-  $('#trS', el).onclick = () => modal('Trocar usuário e senha', `${campo('Senha atual', 'sa', '', 'password')}${campo('Novo usuário', 'nu', S.config.login?.u || '')}${campo('Nova senha (mín. 6)', 'n1', '', 'password')}${campo('Repita a nova senha', 'n2', '', 'password')}`, {
+  $('#trS', el).onclick = () => modal('Trocar usuário e senha', `${campo('Senha atual', 'sa', '', 'password')}${campo('Novo usuário', 'nu', S.config.login?.u || '')}${campo('Nova senha (mín. 8)', 'n1', '', 'password')}${campo('Repita a nova senha', 'n2', '', 'password')}`, {
     botoes: [{ texto: 'Cancelar' }, { texto: 'Salvar', classe: 'p', manter: true, acao: async (fecharM, m) => {
       const d = lerForm(m);
       if (await hashSenha(S.config.login.u, d.sa) !== S.config.login.h) { toast('Senha atual incorreta', 'erro'); return; }
-      if (d.nu.trim().length < 3 || d.n1.length < 6) { toast('Usuário (3+) e senha (6+) muito curtos', 'erro'); return; }
+      if (d.nu.trim().length < 3 || d.n1.length < 8) { toast('Usuário (3+) e senha (8+) muito curtos', 'erro'); return; }
       if (d.n1 !== d.n2) { toast('As senhas não conferem', 'erro'); return; }
       S.config.login = { u: d.nu.trim(), h: await hashSenha(d.nu.trim(), d.n1) }; salvar(); toast('Login atualizado ✔', 'ok'); fecharM(); render();
     } }]
@@ -1497,7 +1520,7 @@ function escolherDoCatalogo(onAdd) {
       const pintar = () => {
         const q = norm($('#bcq', el).value);
         const l = S.catalogo.filter(c => c.ativo !== false && (f === 'Todos' || c.tipo === f) && (!q || norm(c.descricao).includes(q) || norm(c.codigo).includes(q))).sort((a, b) => a.descricao.localeCompare(b.descricao));
-        $('#bcl', el).innerHTML = l.map(c => `<div class="it" data-c="${c.id}" style="padding:10px"><div class="m"><b>${h(c.descricao)}</b><small>${h(c.tipo)}${c.codigo ? ' · ' + h(c.codigo) : ''}${c.tipo === 'Peça' && c.estoque !== '' && c.estoque != null ? ' · estoque ' + h(c.estoque) : ''}</small></div><b>${num(c.valor) ? money(c.valor) : '<span class="chip am">sem preço</span>'}</b><span class="chip" data-n style="display:none"></span></div>`).join('') || '<div class="empty">Nada encontrado. Cadastre em Peças e serviços.</div>';
+        $('#bcl', el).innerHTML = l.map(c => `<div class="it" data-c="${h(c.id)}" style="padding:10px"><div class="m"><b>${h(c.descricao)}</b><small>${h(c.tipo)}${c.codigo ? ' · ' + h(c.codigo) : ''}${c.tipo === 'Peça' && c.estoque !== '' && c.estoque != null ? ' · estoque ' + h(c.estoque) : ''}</small></div><b>${num(c.valor) ? money(c.valor) : '<span class="chip am">sem preço</span>'}</b><span class="chip" data-n style="display:none"></span></div>`).join('') || '<div class="empty">Nada encontrado. Cadastre em Peças e serviços.</div>';
         $$('[data-c]', el).forEach(it => it.onclick = () => { onAdd(porId('catalogo', it.dataset.c)); it.style.background = '#e6f6ea'; const n = $('[data-n]', it); n.style.display = ''; n.textContent = '✓ ' + ((+n.dataset.q || 0) + 1); n.dataset.q = (+n.dataset.q || 0) + 1; });
       };
       $('#bcq', el).oninput = pintar;
